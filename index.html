@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Centsible: tuner and ear trainer</title>
+  <meta name="description" content="A free chromatic tuner and ear-training game for band, orchestra and choir. Works on your phone; audio never leaves your device.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101218" media="(prefers-color-scheme: dark)">
+  <meta property="og:title" content="Centsible: tuner and ear trainer">
+  <meta property="og:description" content="Tune any instrument or your voice to the cent, then train your ear. Runs in the browser; audio never leaves your device.">
+  <meta property="og:image" content="https://suryasreenivasan.github.io/centsible/docs/card.png">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/style.css">
+  <script>
+    // Apply the saved theme before first paint, so there is no flash.
+    try { const t = JSON.parse(localStorage.getItem('centsible.settings') || '{}').theme; if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the tuner</a>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-mic" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Zm7 9a7 7 0 0 1-14 0m7 7v3"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z" fill="currentColor"/></symbol>
+    <symbol id="i-speaker" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 9v6h4l5 4V5L8 9H4Zm12.5-.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7.3 7.3 0 0 0-2-1.2L14.5 3h-4l-.4 2.6a7.3 7.3 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7.3 7.3 0 0 0 2 1.2l.4 2.6h4l.4-2.6a7.3 7.3 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.07-.4.1-.8.1-1.2Z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m-6 6 6-6 6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m6-6-6 6-6-6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <a class="brand" href="./">
+      <img src="icons/favicon.svg" alt="" width="28" height="28">
+      <span>Centsible</span>
+    </a>
+    <div class="tabs" role="tablist" aria-label="Mode">
+      <button role="tab" id="tab-tuner" aria-controls="panel-tuner" aria-selected="true">Tuner</button>
+      <button role="tab" id="tab-train" aria-controls="panel-train" aria-selected="false" tabindex="-1">Ear training</button>
+    </div>
+    <button id="settings-btn" class="icon-btn" aria-haspopup="dialog" aria-controls="settings">
+      <svg aria-hidden="true"><use href="#i-gear"/></svg><span class="visually-hidden">Settings</span>
+    </button>
+  </header>
+
+  <main id="main">
+    <!-- ============================== TUNER ============================== -->
+    <section id="panel-tuner" role="tabpanel" aria-labelledby="tab-tuner">
+      <div class="pickers">
+        <label class="field">
+          <span>Instrument</span>
+          <select id="instrument"></select>
+        </label>
+        <label class="field" id="tuning-field">
+          <span>Tuning</span>
+          <select id="tuning"></select>
+        </label>
+      </div>
+
+      <div class="dial card" id="dial" data-state="off">
+        <div class="readout">
+          <p class="mode-line" id="mode-line"></p>
+          <div class="note" id="note" aria-hidden="true"><span class="letter">–</span><span class="acc"></span><span class="oct"></span></div>
+          <p class="sub"><span id="freq">–</span><span class="dot" aria-hidden="true">·</span><span id="cents">–</span></p>
+        </div>
+
+        <svg class="gauge" id="gauge" viewBox="0 0 400 214" aria-hidden="true">
+          <g id="gauge-ticks"></g>
+          <path id="gauge-zone" class="zone"></path>
+          <text x="38" y="206" class="flat-sharp">♭</text>
+          <text x="362" y="206" class="flat-sharp">♯</text>
+          <g id="needle" transform="rotate(0 200 200)">
+            <path class="needle" d="M200 34 L203.6 196 L196.4 196 Z"/>
+          </g>
+          <circle cx="200" cy="200" r="9" class="hub"/>
+        </svg>
+
+        <p class="status" id="status"><span class="status-icon" aria-hidden="true"></span><span class="status-text">Tap Start to use your microphone</span></p>
+
+        <div class="start" id="start-card">
+          <button id="start-btn" class="btn primary big">
+            <svg aria-hidden="true"><use href="#i-mic"/></svg> Start tuner
+          </button>
+          <button id="demo-btn" class="btn ghost">No mic handy? Hear a demo</button>
+          <p class="privacy"><svg aria-hidden="true"><use href="#i-lock"/></svg> Audio is analysed on your device and never leaves it. Nothing is recorded or uploaded.</p>
+        </div>
+        <p class="error" id="mic-error" role="alert" hidden></p>
+      </div>
+
+      <div class="visually-hidden" id="announcer" aria-live="polite" aria-atomic="true"></div>
+
+      <div class="strings card" id="strings-card" hidden>
+        <div class="strings-head">
+          <h2 id="strings-title">Strings</h2>
+          <button id="auto-btn" class="chip" aria-pressed="true">Auto-detect</button>
+        </div>
+        <div class="string-row" id="string-row" role="group" aria-labelledby="strings-title"></div>
+        <p class="hint">Tap a string to hear its note and tune just that string.</p>
+      </div>
+
+      <div class="ranges card" id="ranges-card" hidden>
+        <div class="strings-head">
+          <h2>Voice ranges</h2>
+          <button id="range-reset" class="chip">Reset my range</button>
+        </div>
+        <svg id="range-svg" viewBox="0 0 480 150" role="img" aria-labelledby="range-summary"></svg>
+        <p class="hint" id="range-summary">Sing your lowest comfortable note, then your highest, and hold each for a moment.</p>
+      </div>
+
+      <div class="viz card">
+        <div class="seg" role="radiogroup" aria-label="Picture">
+          <label><input type="radio" name="viz" value="trace" checked><span>Pitch</span></label>
+          <label><input type="radio" name="viz" value="wave"><span>Wave</span></label>
+          <label><input type="radio" name="viz" value="spectrum"><span>Spectrum</span></label>
+          <label><input type="radio" name="viz" value="yin"><span>How it works</span></label>
+        </div>
+        <canvas id="viz" height="200" aria-describedby="viz-caption"></canvas>
+        <p class="hint" id="viz-caption"></p>
+      </div>
+
+      <div class="bottom-bar">
+        <div class="a4" role="group" aria-labelledby="a4-label">
+          <span id="a4-label">A4 =</span>
+          <button class="icon-btn small" id="a4-down" aria-label="Lower A4 reference by 1 hertz">−</button>
+          <output id="a4-value" aria-live="polite">440</output>
+          <button class="icon-btn small" id="a4-up" aria-label="Raise A4 reference by 1 hertz">+</button>
+          <span>Hz</span>
+        </div>
+        <button id="mic-toggle" class="btn" hidden>
+          <svg aria-hidden="true"><use href="#i-stop"/></svg><span>Stop</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================== EAR TRAINING ========================== -->
+    <section id="panel-train" role="tabpanel" aria-labelledby="tab-train" hidden>
+      <div class="card train-settings">
+        <div class="seg wide" role="radiogroup" aria-label="Game">
+          <label><input type="radio" name="game-mode" value="echo" checked><span>Echo a note</span></label>
+          <label><input type="radio" name="game-mode" value="interval"><span>Sing an interval</span></label>
+        </div>
+        <p class="hint" id="mode-help">Centsible plays a note. Sing or play it back and hold it steady.</p>
+        <div class="pickers">
+          <label class="field"><span>Notes from</span><select id="game-range"></select></label>
+          <label class="field"><span>Accuracy</span><select id="game-tolerance"></select></label>
+        </div>
+        <fieldset class="interval-opts" id="interval-opts" hidden>
+          <legend>Intervals</legend>
+          <div class="chips" id="interval-chips"></div>
+          <div class="seg small" role="radiogroup" aria-label="Direction">
+            <label><input type="radio" name="game-dir" value="up" checked><span>Up</span></label>
+            <label><input type="radio" name="game-dir" value="down"><span>Down</span></label>
+            <label><input type="radio" name="game-dir" value="both"><span>Both</span></label>
+          </div>
+        </fieldset>
+        <div class="checks">
+          <label class="check"><input type="checkbox" id="game-octave" checked><span>Any octave counts (great for low or high voices)</span></label>
+          <label class="check"><input type="checkbox" id="game-live"><span>Show my pitch while I answer</span></label>
+        </div>
+      </div>
+
+      <div class="card prompt" id="prompt" data-phase="idle">
+        <p class="prompt-step" id="prompt-step">Ready when you are</p>
+        <p class="prompt-big" id="prompt-big">Ear training</p>
+        <p class="prompt-sub" id="prompt-sub">Press Start. You'll need your microphone, and headphones help.</p>
+        <div class="result-bar" id="result-bar" aria-hidden="true">
+          <div class="rb-zone" id="rb-zone"></div>
+          <div class="rb-center"></div>
+          <div class="rb-mark" id="rb-mark"></div>
+          <span class="rb-l">−50¢</span><span class="rb-r">+50¢</span>
+        </div>
+        <div class="level" id="level" aria-hidden="true"><div id="level-fill"></div></div>
+      </div>
+      <div class="visually-hidden" id="game-announcer" aria-live="assertive" aria-atomic="true"></div>
+
+      <div class="train-actions">
+        <button class="btn primary big" id="game-start"><svg aria-hidden="true"><use href="#i-play"/></svg><span>Start</span></button>
+        <button class="btn" id="game-replay" disabled><svg aria-hidden="true"><use href="#i-speaker"/></svg> Hear it again <kbd>R</kbd></button>
+        <button class="btn" id="game-hint" disabled hidden>Hint: play the answer <kbd>H</kbd></button>
+        <button class="btn" id="game-next" disabled>Skip <kbd>N</kbd></button>
+      </div>
+
+      <dl class="card scoreboard">
+        <div><dt>Score</dt><dd id="sc-score">0</dd></div>
+        <div><dt>Streak</dt><dd id="sc-streak">0</dd></div>
+        <div><dt>Best streak</dt><dd id="sc-best">0</dd></div>
+        <div><dt>Hits</dt><dd id="sc-hits">0/0</dd></div>
+        <div><dt>Average miss</dt><dd id="sc-avg">–</dd></div>
+      </dl>
+      <ol class="history" id="history" aria-label="Recent answers"></ol>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p><svg aria-hidden="true"><use href="#i-lock"/></svg> Private by design: the microphone is only used while the tuner or game is running, and the sound is analysed right here in your browser. It is never recorded, saved or sent anywhere. Only your settings and best score are kept, in this browser.</p>
+    <p>Made by <a href="https://github.com/suryasreenivasan">Surya Sreenivasan</a> · <a href="https://github.com/suryasreenivasan/centsible">Source code</a> · MIT license</p>
+  </footer>
+
+  <!-- ============================== SETTINGS ============================== -->
+  <dialog id="settings" aria-labelledby="settings-title">
+    <form method="dialog" class="dialog-body">
+      <div class="dialog-head">
+        <h2 id="settings-title">Settings</h2>
+        <button class="icon-btn" value="close" aria-label="Close settings"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <fieldset>
+        <legend>Theme</legend>
+        <div class="seg small">
+          <label><input type="radio" name="theme" value="system" checked><span>System</span></label>
+          <label><input type="radio" name="theme" value="light"><span>Light</span></label>
+          <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Note names</legend>
+        <div class="seg small">
+          <label><input type="radio" name="accidentals" value="sharps" checked><span>Sharps (C♯)</span></label>
+          <label><input type="radio" name="accidentals" value="flats"><span>Flats (D♭)</span></label>
+        </div>
+      </fieldset>
+      <label class="field">
+        <span>Transposing instrument</span>
+        <select id="transpose"></select>
+        <small>Shows the written note for B♭, E♭ and F instruments (chromatic mode).</small>
+      </label>
+      <label class="field">
+        <span>"In tune" zone</span>
+        <select id="zone">
+          <option value="3">±3 cents (strict)</option>
+          <option value="5" selected>±5 cents</option>
+          <option value="10">±10 cents (relaxed)</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Microphone sensitivity</span>
+        <select id="sensitivity">
+          <option value="high">High: quiet instrument or far away</option>
+          <option value="normal" selected>Normal</option>
+          <option value="low">Low: noisy room</option>
+        </select>
+      </label>
+      <div class="about">
+        <h3>About</h3>
+        <p>Centsible listens for the repeating pattern in a sound (the YIN pitch algorithm) and shows how many cents (hundredths of a semitone) you are from the nearest note. It runs entirely in your browser and works offline once loaded.</p>
+        <p>No accounts, no ads, no tracking. Settings and your best streak are saved in this browser only.</p>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Centsible accuracy tests</title>
+  <meta name="robots" content="noindex">
+  <style>
+    :root { color-scheme: light dark; --bg: #f7f6f2; --fg: #1c1d22; --muted: #5d6070; --card: #fff; --line: #dcdad3; --ok: #127a4a; --bad: #b42335; --band: rgba(18, 122, 74, 0.1); }
+    @media (prefers-color-scheme: dark) { :root { --bg: #12141a; --fg: #e9e9ee; --muted: #a2a5b3; --card: #1b1e27; --line: #2d313d; --ok: #4fd18f; --bad: #ff6b7d; --band: rgba(79, 209, 143, 0.12); } }
+    body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--fg); }
+    main { max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; }
+    h1 { font-size: 1.5rem; margin: 0 0 4px; }
+    p { margin: 0 0 12px; color: var(--muted); }
+    .verdict { font-size: 1.15rem; font-weight: 700; padding: 10px 14px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); margin: 16px 0; }
+    .verdict.pass { color: var(--ok); } .verdict.fail { color: var(--bad); }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 12px 0; }
+    .card h2 { font-size: 1rem; margin: 0 0 4px; display: flex; gap: 8px; align-items: baseline; }
+    .tag { font-size: 0.75rem; font-weight: 700; padding: 1px 8px; border-radius: 99px; border: 1px solid currentColor; }
+    .tag.pass { color: var(--ok); } .tag.fail { color: var(--bad); } .tag.info { color: var(--muted); }
+    .card ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: 0.9rem; }
+    .card li.fail { color: var(--bad); }
+    canvas { width: 100%; height: auto; display: block; }
+    .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.85rem; color: var(--muted); margin-top: 8px; }
+    .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-right: 6px; vertical-align: -1px; }
+    code { font-size: 0.9em; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Centsible accuracy tests</h1>
+  <p>Synthetic tones with exactly known pitch go through the same detector, tracker and game rules as the app. Target: within ±5 cents from 40 to 1500 Hz. Run headless with <code>python dev/run_tests.py</code>.</p>
+  <div id="verdict" class="verdict" role="status">Running…</div>
+  <div class="card">
+    <h2>Error by frequency (clean tones and 20 dB noise)</h2>
+    <canvas id="chart" width="1880" height="760" role="img" aria-label="Chart of pitch error in cents against frequency"></canvas>
+    <div id="legend" class="legend"></div>
+  </div>
+  <div id="suites"></div>
+  <p id="perf"></p>
+</main>
+<script type="module">
+  import { runAll } from './tests.js';
+
+  const COLORS = { sine: '#2f6fde', sawtooth: '#e0602c', square: '#9b51e0', triangle: '#17a2b8', pulse: '#c2185b', string: '#2e9d4f', brass: '#c79a00', clarinet: '#6d4c41', phoneBass: '#7a869a', voiceAh: '#e91e63', voiceEe: '#00897b' };
+  const verdict = document.getElementById('verdict');
+
+  function drawChart(rows, tol, range) {
+    const cv = document.getElementById('chart'), g = cv.getContext('2d');
+    const css = getComputedStyle(document.documentElement);
+    const W = cv.width, H = cv.height, padL = 110, padR = 30, padT = 30, padB = 90;
+    const lo = Math.log(range[0] * 0.95), hi = Math.log(range[1] * 1.05), yMax = 6;
+    const X = (f) => padL + ((Math.log(f) - lo) / (hi - lo)) * (W - padL - padR);
+    const Y = (c) => padT + (1 - (c + yMax) / (2 * yMax)) * (H - padT - padB);
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = css.getPropertyValue('--band');
+    g.fillRect(padL, Y(tol), W - padL - padR, Y(-tol) - Y(tol));
+    g.font = '26px system-ui, sans-serif';
+    g.fillStyle = css.getPropertyValue('--muted');
+    g.strokeStyle = css.getPropertyValue('--line');
+    g.lineWidth = 2;
+    for (const c of [-6, -5, -2.5, 0, 2.5, 5, 6]) {
+      g.beginPath(); g.moveTo(padL, Y(c)); g.lineTo(W - padR, Y(c)); g.stroke();
+      g.textAlign = 'right'; g.textBaseline = 'middle';
+      g.fillText(`${c > 0 ? '+' : ''}${c}¢`, padL - 12, Y(c));
+    }
+    for (const f of [40, 50, 100, 200, 500, 1000, 1500]) {
+      g.beginPath(); g.moveTo(X(f), padT); g.lineTo(X(f), H - padB); g.stroke();
+      g.textAlign = 'center'; g.textBaseline = 'top';
+      g.fillText(`${f} Hz`, X(f), H - padB + 14);
+    }
+    g.textAlign = 'center';
+    g.fillText('frequency (log scale); shaded band = ±5 cents target', (padL + W - padR) / 2, H - 36);
+    for (const r of rows) {
+      if (!Number.isFinite(r.err)) continue;
+      g.fillStyle = COLORS[r.timbre] || '#888';
+      g.globalAlpha = 0.85;
+      g.beginPath();
+      g.arc(X(r.f0), Y(Math.max(-yMax, Math.min(yMax, r.err))), 5, 0, 2 * Math.PI);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+    document.getElementById('legend').innerHTML = Object.entries(COLORS).map(([k, c]) => `<span style="--c:${c}">${k}</span>`).join('');
+  }
+
+  function render(res) {
+    verdict.textContent = res.pass
+      ? `PASS: every strict check passed (${res.seconds.toFixed(1)} s)`
+      : `FAIL: ${res.suites.filter((s) => s.strict && !s.pass).length} strict suite(s) failed`;
+    verdict.className = 'verdict ' + (res.pass ? 'pass' : 'fail');
+    const host = document.getElementById('suites');
+    host.innerHTML = '';
+    for (const s of res.suites) {
+      const card = document.createElement('section');
+      card.className = 'card';
+      const tag = s.strict ? (s.pass ? 'pass' : 'fail') : 'info';
+      card.innerHTML = `<h2><span class="tag ${tag}">${tag.toUpperCase()}</span><span></span></h2><p></p><ul></ul>`;
+      card.querySelector('h2 span:last-child').textContent = s.name;
+      card.querySelector('p').textContent = s.summary;
+      const ul = card.querySelector('ul');
+      for (const d of s.details || []) {
+        if (!d) continue;
+        const li = document.createElement('li');
+        li.textContent = d;
+        if (d.startsWith('FAIL')) li.className = 'fail';
+        ul.append(li);
+      }
+      host.append(card);
+    }
+    const rows = res.suites.filter((s) => s.strict && s.rows).flatMap((s) => s.rows);
+    drawChart(rows, res.tolerance, res.range);
+    document.getElementById('perf').textContent = 'Detector speed on this machine: ' + Object.entries(res.perf).map(([sr, p]) => `${p.ms.toFixed(2)} ms per analysis at ${sr} Hz (${p.window}-sample window, ${p.fft}-point FFT)`).join('; ');
+  }
+
+  const only = new URLSearchParams(location.search).get('only');
+  window.centsibleTests = runAll({ only, onProgress: (n) => (verdict.textContent = `Running ${n}…`) }).then((res) => {
+    render(res);
+    // compact copy for the headless runner
+    return {
+      pass: res.pass, seconds: res.seconds, perf: res.perf,
+      suites: res.suites.map((s) => ({ name: s.name, strict: s.strict, pass: s.pass, summary: s.summary, details: (s.details || []).filter(Boolean) })),
+    };
+  }, (err) => {
+    verdict.textContent = 'ERROR: ' + err.message;
+    verdict.className = 'verdict fail';
+    return { pass: false, error: String(err && err.stack || err) };
+  });
+</script>
+</body>
+</html>
