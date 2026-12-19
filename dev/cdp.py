@@ -250,6 +250,19 @@ class Browser:
         return p
 
     def close(self):
+        # The process we started may only be a launcher that has already handed over to the real
+        # browser, so ask the browser itself to quit, then make sure the launcher's tree is gone too.
+        try:
+            info = json.load(urllib.request.urlopen(f"http://127.0.0.1:{self.port}/json/version", timeout=2))
+            ws = WebSocket(info["webSocketDebuggerUrl"], timeout=5)
+            ws.send(json.dumps({"id": 1, "method": "Browser.close"}))
+            for _ in range(50):
+                urllib.request.urlopen(f"http://127.0.0.1:{self.port}/json/version", timeout=0.5)
+                time.sleep(0.1)
+        except Exception:
+            pass  # closed (or never answered)
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(self.proc.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             self.proc.terminate()
             self.proc.wait(timeout=10)
