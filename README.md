@@ -4,9 +4,11 @@
 
 **Try it:** https://suryasreenivasan.github.io/centsible/
 
-[![Centsible in 23 seconds: a guitar string tuned to the cent, a steady violin, a singer's range and an ear-training round](docs/centsible-explainer.jpg)](docs/centsible-explainer.mp4)
+[![Centsible in 23 seconds: a guitar string tuned to the cent, a steady violin, a singer's range and an ear-training round](docs/trailer-preview.webp)](https://suryasreenivasan.github.io/#trailer-centsible)
 
-*▶ Watch the 23-second explainer (MP4). Everything on the phone is the real app reacting to synthetic test sounds.*
+**[▶ Watch the trailer with sound](https://suryasreenivasan.github.io/#trailer-centsible)** (23 seconds)
+
+*Everything on the phone is the real app reacting to synthetic test sounds.*
 
 > **Privacy:** the microphone is only used while the tuner or game is running. The sound is analysed on your device, in your browser, and is never recorded, saved or sent anywhere. Only your settings and best score are kept, in your browser's local storage.
 
