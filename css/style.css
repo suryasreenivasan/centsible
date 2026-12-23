@@ -100,7 +100,7 @@ svg { flex: none; }
   border-bottom: 1px solid var(--line);
 }
 .brand { display: flex; align-items: center; gap: 8px; color: var(--ink); text-decoration: none; font-weight: 750; font-size: 1.05rem; letter-spacing: -0.01em; }
-.brand span { font-family: var(--font-display); }
+.brand h1 { margin: 0; font: inherit; font-family: var(--font-display); letter-spacing: inherit; }
 .tabs { margin-left: auto; display: flex; background: var(--surface-2); border-radius: 999px; padding: 3px; }
 .tabs [role="tab"] {
   border: 0; background: transparent; padding: 6px 14px; border-radius: 999px; cursor: pointer;
@@ -331,7 +331,7 @@ dialog legend { font-size: 0.85rem; color: var(--muted); font-weight: 600; paddi
 @media (max-width: 380px) {
   .note .letter { font-size: 88px; }
   .tabs [role="tab"] { padding: 6px 10px; font-size: 0.86rem; }
-  .brand span { display: none; }
+  .brand h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* still read aloud */
   .scoreboard dd { font-size: 1.05rem; }
 }
 @media (min-width: 720px) {

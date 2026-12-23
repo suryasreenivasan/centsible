@@ -129,6 +129,7 @@ document.addEventListener('visibilitychange', () => {
 // ------------------------------------------------------------ instrument and tuning
 
 const instSelect = $('#instrument'), tuningSelect = $('#tuning');
+instSelect.length = 0; // the "Loading…" line from the page
 for (const inst of INSTRUMENTS) instSelect.add(new Option(inst.label, inst.id));
 instSelect.value = settings.instrument;
 
