@@ -3,7 +3,7 @@
  * Network first, so you always get the latest version when online; the saved
  * copy is used when offline or when the network takes too long.
  */
-const CACHE = 'centsible-v1';
+const CACHE = 'centsible-v2';
 const SHELL = [
   './', 'index.html', 'css/style.css', 'manifest.webmanifest',
   'js/app.js', 'js/audio.js', 'js/pitch.js', 'js/tracker.js', 'js/notes.js', 'js/train.js',
